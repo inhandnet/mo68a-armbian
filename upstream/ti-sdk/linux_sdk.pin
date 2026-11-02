@@ -1,0 +1,16 @@
+# TI Processor SDK installer — provides the cross toolchains, the prebuilt ATF/OP-TEE
+# binaries and the out-of-tree driver sources that the k3-mo68a family needs.
+#
+# The installer is not redistributed here. bootstrap.sh fetches it from TI on first run,
+# verifies the checksum and installs into ti_linux_sdk/<version>/. The SDK must be
+# installed rather than copied: the installer rewrites absolute paths throughout the
+# toolchain, including each binary's ELF interpreter.
+#
+# Set TI_SDK_MIRROR to a directory or base URL holding the same file to skip the 2.3 GB
+# download from TI.
+
+version 11.01.00.03
+file    ti-processor-sdk-linux-adas-j721s2-evm-11_01_00_03-Linux-x86-Install.bin
+sha256  7aec9d945eb032618eba8f1b2ef8096611b4f64c3fd1f9f4b03a5be1569b2ebb
+url     https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-Snl3iJzGTW/11.01.00.03/ti-processor-sdk-linux-adas-j721s2-evm-11_01_00_03-Linux-x86-Install.bin
+page    https://www.ti.com/tool/download/PROCESSOR-SDK-LINUX-J721S2/11.01.00.03

@@ -1,0 +1,13 @@
+[Unit]
+Description=System Ready LED
+After=multi-user.target
+Wants=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo 0 > /sys/class/leds/panda:red:power/brightness && echo 1 > /sys/class/leds/panda:green:status/brightness'
+ExecStop=/bin/sh -c 'echo 0 > /sys/class/leds/panda:green:status/brightness && echo 1 > /sys/class/leds/panda:red:power/brightness'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=InHand board provisioning from ONIE TLV EEPROM
+After=local-fs.target
+Before=network.target NetworkManager.service systemd-networkd.service
+ConditionFileIsExecutable=/usr/local/sbin/onie-tlv-read
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/inhand-provision.sh
+
+[Install]
+WantedBy=multi-user.target

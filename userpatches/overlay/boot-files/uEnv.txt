@@ -1,0 +1,34 @@
+# AI inference (TIDL) requires both dorprocboot=1 and the ti/k3-j721s2-vision-apps.dtbo overlay.
+# Additional supported overlays — append (space-separated) to name_overlays below to enable:
+#   ti/k3-j721s2-mo68a-csi2-imx219-mipi0.dtbo            IMX219 camera on J24
+#   ti/k3-j721s2-mo68a-csi2-imx219-mipi1.dtbo            IMX219 camera on J25
+#   ti/k3-j721s2-mo68a-dsi-rpi-7inch-panel-mipi0.dtbo    DSI RPi 7" panel on J24
+#   ti/k3-j721s2-mo68a-wm8960-audio-hat.dtbo             WM8960 audio HAT
+#   ti/k3-j721s2-mo68a-rpi-hdr-gpio.dtbo                 RPi-compatible 40-pin all-GPIO mode (disables i2c0/uart5/spi5/i2s/ecap0/pwm5/audio_clk)
+#
+# SerDes can run at most 2 of {eDP, PCIe, USB 3.0 SuperSpeed} simultaneously.
+# Default (no overlay): (eDP + USB 3.0 SS)
+# Additional SerDes overlays — append at most one to name_overlays below:
+#   ti/k3-j721s2-mo68a-disable-usbss-for-pcie.dtbo       disable USB SS for (eDP + PCIe)
+#   ti/k3-j721s2-mo68a-disable-edp-for-pcie.dtbo         disable eDP for (USB SS + PCIe)
+#
+# On-board RTC is enabled by default. On earlier hardware revisions where
+# the RTC is not accessible from Linux, append the following to suppress
+# kernel error logs:
+#   ti/k3-j721s2-mo68a-disable-rtc.dtbo                  disable on-board RTC
+dorprocboot=1
+name_overlays=ti/k3-j721s2-vision-apps.dtbo
+
+mtdparts=
+
+rootpart=1:2
+rproc_load_and_boot_one=if load mmc ${rootpart} $loadaddr ${rproc_fw}; then if rproc load ${rproc_id} ${loadaddr} ${filesize}; then rproc start ${rproc_id}; fi; fi
+name_kern=Image
+
+bootpart=1:1
+bootdir=
+finduuid=part uuid \${boot} 1:2 uuid
+name_rd=uInitrd
+get_rd_mmc=load mmc ${bootpart} ${rdaddr} ${bootdir}/${name_rd}
+
+#uenvcmd=run get_rd_${boot}; env set rd_spec ${rdaddr}:${filesize}; setexpr fdtfile sub ti/ti ti; run bootcmd_ti_mmc

@@ -1,0 +1,6 @@
+# LFS-tracked:
+# - userpatches/overlay/gst/**  hand-packed TI GStreamer stack
+# - ti-sdk-artifacts/*.tar.xz   TI SDK build output, pinned by upstream/ti-sdk/pinned-release.sha256
+
+userpatches/overlay/gst/**                     filter=lfs diff=lfs merge=lfs -text
+ti-sdk-artifacts/*.tar.xz                      filter=lfs diff=lfs merge=lfs -text

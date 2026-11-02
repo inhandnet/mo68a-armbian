@@ -1,0 +1,3 @@
+# Armbian upstream commit pinned for Mo 68A build
+# Branch: main
+1890d7f6566a65202f73730b469d024c20f863b8
