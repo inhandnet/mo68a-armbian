@@ -35,8 +35,7 @@ git -C "$BUILD" clean -fd >/dev/null
 
 # 4. symlink userpatches and the top-level scripts into build/
 ln -srfn "$REPO/userpatches" "$BUILD/userpatches"
-for s in "$REPO"/scripts/*.sh "$REPO"/factory-tools/scripts/*.sh; do
-    [ -e "$s" ] || continue
+for s in "$REPO"/scripts/*.sh; do
     ln -srfn "$s" "$BUILD/$(basename "$s")"
 done
 
