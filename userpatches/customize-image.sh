@@ -322,6 +322,89 @@ python3.12 -m pip install --no-cache-dir \
     distro coloredlogs sympy
 # ── END Python + OSRT ────────────────────────────────────────────────────
 
+# ── TIDL runtime update to 11_02_17_00 (TI's documented procedure) ───────
+# Runs last of the TIDL steps so the C7x firmware, the .so libraries and the
+# Python wheels are all replaced as one set. Keeping any of them on 11_01
+# breaks inference: a bundle compiled for 11_02 will not load.
+# Only *c7*.out* is matched, so our mcu2_0/mcu2_1 firmware stays.
+UPDATE_DIR="/tmp/overlay/tidl"
+UPDATE_SRC="${UPDATE_DIR}/update_target.sh"
+if [[ ! -f "${UPDATE_SRC}" ]]; then
+    echo "[FATAL] update_target.sh missing: ${UPDATE_SRC}"
+    exit 1
+fi
+
+# The script hardcodes the release it fetches. If that ever drifts from the tag
+# we advertise in /etc/inhand-release, the image would claim a version it does
+# not have.
+SCRIPT_REL=$(sed -n 's/^REL="\(.*\)"/\1/p' "${UPDATE_SRC}")
+if [[ "${SCRIPT_REL}" != "${TIDL_TAG}" ]]; then
+    echo "[FATAL] update_target.sh is ${SCRIPT_REL}, product-info.conf says ${TIDL_TAG}"
+    exit 1
+fi
+
+echo "[customize-image.sh] Updating TIDL runtime to ${TIDL_TAG}..."
+( cd "${UPDATE_DIR}" && \
+  SOC=J721S2 \
+  SDK_VERSION=11_1 \
+  UPDATE_OSRT_COMPONENTS=1 \
+  UPDATE_FIRMWARE_AND_LIB=1 \
+  bash ./update_target.sh ) || { echo "[FATAL] TIDL runtime update failed"; exit 1; }
+
+# The script renames what it replaces to *.bkp. Those stay for now: they make the
+# first builds auditable, and they are about 70 MB to reclaim once this is proven.
+
+# update_target.sh prints [WARN] and still returns 0 when a clone fails, so its
+# exit code proves nothing. Assert the four component classes TI's
+# scripts/setup/README.md says it installs. Compare against /tmp/overlay rather
+# than hardcoded sizes, so rebuilding our firmware or bumping TIDL stays clean.
+
+# 1. arm-tidl headers. The script backs the old header up before overwriting, so
+#    the .bkp is the only evidence the clone ran. Only itidl_rt.h has a
+#    predecessor here, so itidl_io.h.bkp and itvm_rt.h.bkp rightly do not exist.
+[[ -f /usr/include/itidl_rt.h.bkp ]] \
+    || { echo "[FATAL] arm-tidl headers not replaced; the clone failed"; exit 1; }
+
+# 2. cnpy. The only one of the four TI gives no flag to skip.
+[[ -f /usr/lib/libcnpy.so ]] \
+    || { echo "[FATAL] libcnpy.so missing; the cnpy clone failed"; exit 1; }
+
+# 3. The wheels are part of the version set: 11_02_17_00 pairs with ORT 1.23.0.
+ls -d /usr/lib/python3.12/site-packages/onnxruntime_tidl-1.23.0.dist-info > /dev/null 2>&1 \
+    || { echo "[FATAL] onnxruntime_tidl is not 1.23.0"; exit 1; }
+
+# 4. Our mcu2_0 carries the one RTOS source change this board needs; losing it
+#    brings back the R5F data abort. It must be byte-identical to the overlay.
+for f in mcu2_0 mcu2_1; do
+    cmp -s "/lib/firmware/vision_apps_evm/vx_app_rtos_linux_${f}.out" \
+           "/tmp/overlay/lib/firmware/vision_apps_evm/vx_app_rtos_linux_${f}.out" \
+        || { echo "[FATAL] ${f} firmware changed during the TIDL update"; exit 1; }
+done
+
+# 5. The TIDL libraries must have moved off 11_01, or artifacts will not load.
+for l in libtidl_onnxrt_EP.so.1.0 libvx_tidl_rt.so.1.0; do
+    cmp -s "/usr/lib/${l}" "/tmp/overlay/tidl/lib/${l}" \
+        && { echo "[FATAL] /usr/lib/${l} is still the 11_01 build"; exit 1; }
+done
+
+# 6. So must the C7x firmware: the libraries above and these run as one set, and
+#    11_02 libraries over 11_01 firmware is the mismatch this whole step exists
+#    to avoid. On 2026-11-12 one DNS failure cost firmware.tar.gz; the script
+#    printed "Downloading firmware failed", returned 0, and the image went out
+#    with 11_02 libraries beside 11_01 firmware. Checks 4 and 5 both passed.
+for f in c7x_1 c7x_2; do
+    cmp -s "/lib/firmware/vision_apps_evm/vx_app_rtos_linux_${f}.out" \
+           "/tmp/overlay/lib/firmware/vision_apps_evm/vx_app_rtos_linux_${f}.out" \
+        && { echo "[FATAL] ${f} firmware is still the 11_01 build"; exit 1; }
+done
+
+# Two cp's inside the script always fail: they target
+# /usr/include/processor_sdk/tidl_j7/..., a TI SDK rootfs layout an Armbian
+# rootfs does not have. The headers that matter go to /usr/include/ above it.
+# Several "mv: cannot stat" lines are the same story -- nothing to back up on a
+# first install. Both are harmless; do not chase them.
+# ── END TIDL runtime update ──────────────────────────────────────────────
+
 # ── Slim down (apt cache only; KEEP all installed packages) ──────────────
 # Policy: all apt-installed packages are kept on the image.
 #   - build-essential / cmake / pkg-config: cpp build on running image
