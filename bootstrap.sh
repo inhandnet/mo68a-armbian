@@ -51,10 +51,11 @@ if [ -f "$TI_SDK_PIN" ] && grep -qE '^[a-f0-9]{64}\s+\S+' "$TI_SDK_PIN"; then
     [ -f "$TI_ARTIFACT" ] || { echo "[bootstrap] x artifact missing: $TI_ARTIFACT" >&2; exit 1; }
     echo "[bootstrap] TI SDK artifact: verify + unpack $TI_FILE"
     (cd "$REPO/ti-sdk-artifacts" && sha256sum -c "$TI_SDK_PIN" >/dev/null)
-    # drop stale content: boot-files/ (except uEnv.txt), lib/, tidl/
+    # drop stale content: boot-files/ (except uEnv.txt), lib/, tidl/, model_zoo/
     # other subtrees are InHand-tracked and left alone
     find "$REPO/userpatches/overlay/boot-files" -mindepth 1 -maxdepth 1 ! -name uEnv.txt -exec rm -rf {} +
-    rm -rf "$REPO/userpatches/overlay/lib" "$REPO/userpatches/overlay/tidl"
+    rm -rf "$REPO/userpatches/overlay/lib" "$REPO/userpatches/overlay/tidl" \
+           "$REPO/userpatches/overlay/model_zoo"
     tar -xf "$TI_ARTIFACT" -C "$REPO/userpatches/overlay/"
 else
     echo "[bootstrap] skipping TI SDK artifact (pinned-release.sha256 not set)"

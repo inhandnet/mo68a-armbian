@@ -84,6 +84,26 @@ else
     exit 1
 fi
 
+# ── Compiled model bundles → /opt/model_zoo ──────────────────────────────
+# A bundle loads on the TIDL release that built it, so these follow the runtime.
+MODEL_ZOO_SRC="/tmp/overlay/model_zoo"
+MODEL_ZOO_DST="/opt/model_zoo"
+if [[ -d "${MODEL_ZOO_SRC}" && -n "$(ls -A "${MODEL_ZOO_SRC}" 2>/dev/null)" ]]; then
+    echo "[customize-image.sh] Deploying model bundles → ${MODEL_ZOO_DST}..."
+    mkdir -p "${MODEL_ZOO_DST}"
+    cp -a --no-preserve=ownership "${MODEL_ZOO_SRC}"/. "${MODEL_ZOO_DST}/"
+    for d in "${MODEL_ZOO_DST}"/*/; do
+        if [[ ! -d "${d}artifacts" || ! -f "${d}source.json" ]]; then
+            echo "[FATAL] incomplete model bundle: ${d}"
+            exit 1
+        fi
+    done
+    echo "[customize-image.sh] model_zoo: $(find "${MODEL_ZOO_DST}" -mindepth 1 -maxdepth 1 -type d | wc -l) bundle(s)"
+else
+    echo "[FATAL] model bundles missing: ${MODEL_ZOO_SRC}"
+    exit 1
+fi
+
 # ── C++ OSRT runtime + headers from EVM (for osrt_cpp examples) ──────────
 # Adds libonnxruntime / libopencv_*.so.409 / libdlr / libtensorflow-lite.a +
 # tflite_2.12/ to /usr/lib; opencv4/ tensorflow/ onnxruntime/ itidl_rt.h
