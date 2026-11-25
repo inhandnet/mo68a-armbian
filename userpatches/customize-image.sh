@@ -446,6 +446,16 @@ BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 TI_SDK_VERSION=${TI_SDK_VERSION}
 TIDL_TAG=${TIDL_TAG}
 EOF
+
+# The source revisions let this image be rebuilt from scratch. bootstrap.sh
+# captures them from the host git state; the factory image appends its own.
+BUILD_INFO="/tmp/overlay/build-info.conf"
+if [[ -f "${BUILD_INFO}" ]]; then
+    grep -vE '^\s*(#|$)' "${BUILD_INFO}" >> /etc/inhand-release
+else
+    echo "[FATAL] ${BUILD_INFO} missing — run ./bootstrap.sh before compile.sh"
+    exit 1
+fi
 chmod 444 /etc/inhand-release
 
 # ── LED control ──────────────────────────────────────────────────────────
