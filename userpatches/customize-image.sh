@@ -425,6 +425,17 @@ done
 # first install. Both are harmless; do not chase them.
 # ── END TIDL runtime update ──────────────────────────────────────────────
 
+# ── ml_dtypes must match numpy 1.x ───────────────────────────────────────
+# update_target.sh installs TI's tvm wheel with `--upgrade`, which pulls an
+# ml_dtypes built for numpy>=2. onnxruntime_tidl only loads under numpy 1.x, so
+# that build leaves ml_dtypes, onnx and tvm all unable to import. 0.5.4 is the
+# newest that works with numpy 1.26 and still satisfies onnx. Must run after
+# update_target.sh, which would otherwise upgrade it again.
+python3.12 -m pip install --no-cache-dir "ml_dtypes==0.5.4"
+python3.12 -c "import ml_dtypes, onnx, tvm" \
+    || { echo "[FATAL] ml_dtypes/onnx/tvm still fail to import"; exit 1; }
+# ── END ml_dtypes pin ────────────────────────────────────────────────────
+
 # ── Slim down (apt cache only; KEEP all installed packages) ──────────────
 # Policy: all apt-installed packages are kept on the image.
 #   - build-essential / cmake / pkg-config: cpp build on running image
