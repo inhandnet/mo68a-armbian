@@ -458,15 +458,23 @@ TI_SDK_VERSION=${TI_SDK_VERSION}
 TIDL_TAG=${TIDL_TAG}
 EOF
 
-# The source revisions let this image be rebuilt from scratch. bootstrap.sh
-# captures them from the host git state; the factory image appends its own.
+# The source revisions let this image be rebuilt from scratch. The
+# mo68a-build-info extension writes them per build; the factory image appends
+# its own. An image without them must not ship.
 BUILD_INFO="/tmp/overlay/build-info.conf"
-if [[ -f "${BUILD_INFO}" ]]; then
-    grep -vE '^\s*(#|$)' "${BUILD_INFO}" >> /etc/inhand-release
-else
-    echo "[FATAL] ${BUILD_INFO} missing — run ./bootstrap.sh before compile.sh"
+if [[ ! -f "${BUILD_INFO}" ]]; then
+    echo "[FATAL] ${BUILD_INFO} missing — is the mo68a-build-info extension enabled?"
     exit 1
 fi
+for key in ARMBIAN_UPSTREAM_COMMIT MO68A_ARMBIAN_COMMIT TI_SDK_ARTIFACT_SHA256; do
+    value=$(sed -n "s/^${key}=//p" "${BUILD_INFO}")
+    if [[ -z "${value}" || "${value}" == unknown* ]]; then
+        echo "[FATAL] ${key} is '${value:-empty}' in ${BUILD_INFO}"
+        exit 1
+    fi
+    [[ "${value}" == *-dirty ]] && echo "[WARN] ${key} is ${value}; this image is not reproducible from a commit"
+done
+grep -vE '^\s*(#|$)' "${BUILD_INFO}" >> /etc/inhand-release
 chmod 444 /etc/inhand-release
 
 # ── LED control ──────────────────────────────────────────────────────────
