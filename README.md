@@ -23,8 +23,7 @@ cd mo68a-armbian
 ./bootstrap.sh                 # downloads ~4 GB on first run
 
 cd build
-./compile.sh mo68a
-./rename-image.sh              # rename to mo68a-trixie-xfce-V<x.y.z>.img.xz
+./compile.sh mo68a             # build image: Armbian-Mo68A_<x.y.z>_Mo68a_trixie_vendor_6.12.35_xfce_desktop.img.xz
 ```
 
 The image, its checksum and a build manifest land in `build/output/images/`.
