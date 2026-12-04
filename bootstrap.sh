@@ -57,6 +57,19 @@ if [ -f "$TI_SDK_PIN" ] && grep -qE '^[a-f0-9]{64}\s+\S+' "$TI_SDK_PIN"; then
     rm -rf "$REPO/userpatches/overlay/lib" "$REPO/userpatches/overlay/tidl" \
            "$REPO/userpatches/overlay/model_zoo"
     tar -xf "$TI_ARTIFACT" -C "$REPO/userpatches/overlay/"
+
+    # --depth 1 works around git.ti.com answering 501 to a full clone of arm-tidl.
+    # TI's bug and likely temporary; drop this when a full clone works again.
+    TIDL_CLONE='git clone -b master https://git.ti.com/git/processor-sdk-vision/arm-tidl.git'
+    TIDL_SHALLOW='git clone --depth 1 -b master https://git.ti.com/git/processor-sdk-vision/arm-tidl.git'
+    TIDL_UPDATE="$REPO/userpatches/overlay/tidl/update_target.sh"
+    cp "$TIDL_UPDATE" "$TIDL_UPDATE.orig"   # diff the two to see what we changed
+    sed -i "s|${TIDL_CLONE}|${TIDL_SHALLOW}|" "$TIDL_UPDATE"
+    grep -qF "${TIDL_SHALLOW}" "$TIDL_UPDATE" || {
+        echo "[bootstrap] x arm-tidl clone not patched; the --depth 1 workaround is stale" >&2
+        exit 1
+    }
+    echo "[bootstrap] arm-tidl: update_target.sh patched to --depth 1 (git.ti.com 501)"
 else
     echo "[bootstrap] skipping TI SDK artifact (pinned-release.sha256 not set)"
 fi
