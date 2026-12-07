@@ -432,9 +432,14 @@ done
 # newest that works with numpy 1.26 and still satisfies onnx. Must run after
 # update_target.sh, which would otherwise upgrade it again.
 python3.12 -m pip install --no-cache-dir "ml_dtypes==0.5.4"
-python3.12 -c "import ml_dtypes, onnx, tvm" \
-    || { echo "[FATAL] ml_dtypes/onnx/tvm still fail to import"; exit 1; }
 # ── END ml_dtypes pin ────────────────────────────────────────────────────
+
+# ── The Python runtime stack must import ─────────────────────────────────
+for m in numpy ml_dtypes onnx onnxruntime tvm tflite_runtime dlr cv2; do
+    python3.12 -c "import ${m}" \
+        || { echo "[FATAL] ${m} does not import; the Python runtime stack is incomplete"; exit 1; }
+done
+# ── END Python runtime stack ─────────────────────────────────────────────
 
 # ── Slim down (apt cache only; KEEP all installed packages) ──────────────
 # Policy: all apt-installed packages are kept on the image.
