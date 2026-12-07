@@ -364,9 +364,12 @@ if [[ "${SCRIPT_REL}" != "${TIDL_TAG}" ]]; then
 fi
 
 echo "[customize-image.sh] Updating TIDL runtime to ${TIDL_TAG}..."
+# PIP_TIMEOUT: pip's 15 s socket default let a stalled dependency download roll
+# the tflite wheel install back on 2026-12-04, after the uninstall had run.
 ( cd "${UPDATE_DIR}" && \
   SOC=J721S2 \
   SDK_VERSION=11_1 \
+  PIP_TIMEOUT=60 \
   UPDATE_OSRT_COMPONENTS=1 \
   UPDATE_FIRMWARE_AND_LIB=1 \
   bash ./update_target.sh ) || { echo "[FATAL] TIDL runtime update failed"; exit 1; }
