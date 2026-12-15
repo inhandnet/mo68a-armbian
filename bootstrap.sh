@@ -33,11 +33,8 @@ git -C "$BUILD" cat-file -e "$PINNED^{commit}" 2>/dev/null || {
 git -C "$BUILD" -c advice.detachedHead=false checkout --force "$PINNED"
 git -C "$BUILD" clean -fd >/dev/null
 
-# 4. symlink userpatches and the top-level scripts into build/
+# 4. symlink userpatches into build/
 ln -srfn "$REPO/userpatches" "$BUILD/userpatches"
-for s in "$REPO"/scripts/*.sh; do
-    ln -srfn "$s" "$BUILD/$(basename "$s")"
-done
 
 # 5. copy inhand-tools/ into overlay/ (customize-image.sh integrates it inside the chroot)
 rm -rf "$REPO/userpatches/overlay/inhand-tools"
