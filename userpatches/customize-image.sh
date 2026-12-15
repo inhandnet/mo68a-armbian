@@ -421,6 +421,16 @@ for f in c7x_1 c7x_2; do
         && { echo "[FATAL] ${f} firmware is still the 11_01 build"; exit 1; }
 done
 
+# 7. One image serves both the 4 GB and the 8 GB variant. update_target.sh just
+#    replaced the C7x firmware with TI's own, built for a shared carveout at
+#    0x900000000, which only an 8 GB board has and the kernel no longer
+#    reserves. TI ships no source, so patch the binary to 0x8E0000000, where
+#    gen_linker_mem_map.py and the dtsi put it.
+python3 -I /tmp/overlay/build-tools/patch-c7x-shared-carveout.py \
+    /lib/firmware/vision_apps_evm/vx_app_rtos_linux_c7x_1.out \
+    /lib/firmware/vision_apps_evm/vx_app_rtos_linux_c7x_2.out \
+    || { echo "[FATAL] C7x shared carveout not moved to 0x8E0000000"; exit 1; }
+
 # Two cp's inside the script always fail: they target
 # /usr/include/processor_sdk/tidl_j7/..., a TI SDK rootfs layout an Armbian
 # rootfs does not have. The headers that matter go to /usr/include/ above it.
